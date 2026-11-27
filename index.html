@@ -278,7 +278,7 @@ var PRODUITS = Object.keys(CATALOGUE);
 var PROD_DEPT = {}; DEPARTEMENTS.forEach(function(d){ DEPT_PROD[d].forEach(function(p){ PROD_DEPT[p]=d; }); });
 var LINES = 20;
 var QUARTIERS = ['220 Logements','Air France','Assabou','Dioulakro','Habitat','Koffikro','Koko','Kokrenou','Millionnaire','Morofè','N’Zuessy','Ngokro','Quartier Commerce','Résidentiel','Zone industrielle'];
-var K_V='comon.visites.v2', K_P='comon.prefs.v2', K_C='comon.clotures.v2';
+var K_V='comon.visites.v3', K_P='comon.prefs.v3', K_C='comon.clotures.v3';
 
 /* ---------- utilitaires ---------- */
 function stat(k){ return STATUTS.filter(function(s){return s.k===k;})[0] || STATUTS[1]; }
@@ -417,8 +417,9 @@ function makeDemo(){
 var prefs = store.get(K_P, null);
 var visits = store.get(K_V, null);
 var clotures = store.get(K_C, null);
-if(!prefs){ prefs={agent:'Constant',fonction:'Agent commercial',zone:'220 Logements',secteurGeo:'Du carrefour Sodeci au carrefour principal',demo:true}; }
-if(!visits || !clotures){ var dm=makeDemo(); visits=dm.visits; clotures=dm.clotures; prefs.demo=true; }
+if(!prefs){ prefs={agent:'',fonction:'Agent commercial',zone:'',secteurGeo:'',departement:'',demo:false}; }
+if(!visits) visits=[];
+if(!clotures) clotures={};
 visits.forEach(function(v){
   if(!v.departement){ var l=(v.lignes||[]).filter(function(x){return x.p;})[0]; v.departement=(l&&PROD_DEPT[l.p])||prefs.departement||'Quincaillerie'; }
 });
@@ -659,10 +660,7 @@ function viewVisites(){
   '</div>'+
   '<div class="chips" style="margin-bottom:14px"><button class="fchip" aria-pressed="'+(ui.stF===''?'true':'false')+'" data-st="">Tous</button>'+
     STATUTS.map(function(s){return '<button class="fchip" aria-pressed="'+(ui.stF===s.k?'true':'false')+'" data-st="'+s.k+'">'+s.l+'</button>';}).join('')+'</div>'+
-  '<div id="listOut"></div>'+
-  '<div class="card" style="margin-top:24px"><h3>Données de démonstration</h3><p class="hint" style="margin:0 0 10px">Remplace toutes les visites et clôtures enregistrées sur cet appareil par un jeu d’exemples.</p>'+
-    (ui.confirmReset ? '<div class="row"><button class="btn small danger" data-act="reset-yes">Oui, tout remplacer</button><button class="btn small" data-act="reset-no">Annuler</button></div>'
-                     : '<button class="btn small" data-act="reset">Recharger la démo</button>')+'</div>';
+  '<div id="listOut"></div>';
 }
 function filtered(){
   var q=ui.q.trim().toLowerCase();
@@ -732,7 +730,7 @@ function closeModal(){ ui.modalId=null; ui.confirmDel=false; document.getElement
 function viewForm(){
   var ed = ui.editId ? visits.filter(function(v){return v.id===ui.editId;})[0] : null;
   if(ui.editId && !ed) ui.editId=null;
-  var d = ed || {date:todayISO(), agent:prefs.agent, fonction:prefs.fonction, zone:prefs.zone, secteurGeo:prefs.secteurGeo, client:'', contact:'', secteur:'Quincaillerie', operation:'Prospection', departement:prefs.departement||'Quincaillerie', localisation:'', statut:'interesse', relance:'', observations:'', gps:null, montant:0};
+  var d = ed || {date:todayISO(), agent:prefs.agent, fonction:prefs.fonction, zone:prefs.zone, secteurGeo:prefs.secteurGeo, client:'', contact:'', secteur:'', operation:'Prospection', departement:prefs.departement||'', localisation:'', statut:'interesse', relance:'', observations:'', gps:null, montant:0};
   var n = ed ? lineNo(ed) : visits.filter(function(v){return v.agent===d.agent && v.date===d.date;}).length+1;
   function opts(a,sel){ return a.map(function(x){return '<option'+(x===sel?' selected':'')+'>'+esc(x)+'</option>';}).join(''); }
   return ''+
@@ -743,14 +741,14 @@ function viewForm(){
       '<div class="field"><label for="agent">Nom de l’agent</label><input id="agent" list="dlAgents" value="'+esc(d.agent)+'" required></div>'+
       '<div class="field"><label for="fonction">Fonction</label><input id="fonction" value="'+esc(d.fonction)+'"></div>'+
       '<div class="field"><label for="date">Date</label><input id="date" type="date" value="'+esc(d.date)+'" max="'+todayISO()+'" required></div>'+
-      '<div class="field"><label for="departement">Département (pour le compte de)</label><select id="departement">'+opts(DEPARTEMENTS,d.departement||prefs.departement||'Quincaillerie')+'</select></div>'+
+      '<div class="field"><label for="departement">Département (pour le compte de)</label><select id="departement"><option value="">Choisir…</option>'+opts(DEPARTEMENTS,d.departement||prefs.departement||'')+'</select></div>'+
       '<div class="field"><label for="zone">Zone opérationnelle</label><input id="zone" list="dlZones" value="'+esc(d.zone)+'"></div>'+
       '<div class="field"><label for="secteurGeo">Secteur couvert</label><input id="secteurGeo" value="'+esc(d.secteurGeo)+'" placeholder="Ex. du carrefour Sodeci au carrefour principal"></div>'+
     '</div></section>'+
     '<section class="card"><h3 class="sect-t">Client visité</h3><div class="fgrid c2">'+
       '<div class="field"><label for="client">Nom du client</label><input id="client" value="'+esc(d.client)+'" required></div>'+
       '<div class="field"><label for="contact">Contact</label><input id="contact" type="tel" inputmode="tel" value="'+esc(d.contact)+'" placeholder="07 00 00 00 00"></div>'+
-      '<div class="field"><label for="secteur">Métier du client</label><select id="secteur">'+opts(SECTEURS,d.secteur)+'</select></div>'+
+      '<div class="field"><label for="secteur">Métier du client</label><select id="secteur"><option value="">Choisir…</option>'+opts(SECTEURS,d.secteur)+'</select></div>'+
       '<div class="field"><label for="operation">Opération</label><select id="operation">'+opts(OPS,d.operation)+'</select></div>'+
       '<div class="field" style="grid-column:1/-1"><label for="quartier">Quartier</label><input id="quartier" list="dlQuartiers" required value="'+esc(d.quartier||'')+'" placeholder="Choisir dans la liste ou saisir un autre quartier"><span class="hint">Choisissez un quartier dans la liste, ou saisissez-le s’il n’y figure pas.</span></div>'+
       '<div class="field" style="grid-column:1/-1"><label for="localisation">Localisation</label>'+
@@ -861,7 +859,9 @@ function bindForm(){
     function fail(msg,id){ err.textContent=msg; err.hidden=false; var el=document.getElementById(id); if(el) el.focus(); }
     if(!g('client')) return fail('Saisissez le nom du client pour enregistrer la visite.','client');
     if(!g('agent')) return fail('Saisissez le nom de l’agent.','agent');
+    if(!g('departement')) return fail('Choisissez le département pour lequel la visite est faite.','departement');
     if(!g('quartier')) return fail('Choisissez le quartier dans la liste, ou saisissez-le s’il n’y figure pas.','quartier');
+    if(!g('secteur')) return fail('Choisissez le métier du client.','secteur');
     var date=g('date')||todayISO(), now=new Date(), statut=f.statut.value, op=g('operation');
     if(statut==='relance' && !g('relance')) return fail('Choisissez la date de relance pour un client à relancer.','relance');
     var lignes=[], montant=0;
