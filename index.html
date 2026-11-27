@@ -223,10 +223,21 @@ dl.kv dd{margin:0}
   .scroll-x{overflow:visible}
   .paper table{min-width:0}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* écran d’accueil */
+#splash{position:fixed;inset:0;z-index:100;background:#fff;color:#14231A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;opacity:1;transition:opacity .45s ease;cursor:pointer}
+#splash.out{opacity:0;pointer-events:none}
+#splash img{width:min(220px,60vw);height:auto;animation:splashIn .7s ease both}
+#splash p{margin:0;font:600 17px var(--f-display);color:#2B7A2B;animation:splashIn .7s .15s ease both}
+#splash .bar{display:block;width:120px;height:4px;border-radius:99px;background:#E4F1DD;overflow:hidden;position:relative}
+#splash .bar::after{content:"";position:absolute;inset:0;background:#E0431C;transform:translateX(-100%);animation:splashBar 1.6s ease forwards}
+@keyframes splashIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes splashBar{to{transform:translateX(0)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}#splash .bar::after{transform:none}}
 </style>
 </head>
 <body>
+
+<div id="splash" role="img" aria-label="Com’On Distri-Agri, suivi des visites terrain"><img id="splashLogo" alt=""><p>Suivi des visites terrain</p><i class="bar"></i></div>
 
 <header class="top">
   <div class="wrap">
@@ -1068,6 +1079,17 @@ window.addEventListener('hashchange',route);
 route();
 })();
 
+</script>
+<script>
+(function(){
+  var sp=document.getElementById('splash'); if(!sp) return;
+  var logo=document.querySelector('.logo'); if(logo) document.getElementById('splashLogo').src=logo.src;
+  var seen=false; try{ seen=sessionStorage.getItem('comon.splash')==='1'; }catch(e){}
+  if(seen){ sp.parentNode.removeChild(sp); return; }
+  function hide(){ if(!sp.parentNode) return; try{ sessionStorage.setItem('comon.splash','1'); }catch(e){} sp.classList.add('out'); setTimeout(function(){ if(sp.parentNode) sp.parentNode.removeChild(sp); },500); }
+  sp.addEventListener('click',hide);
+  setTimeout(hide,1900);
+})();
 </script>
 </body>
 </html>
